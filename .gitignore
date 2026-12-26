@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+pythonquest.db
+*.pyc
+.env
+pythonquest-server.*.log
+pythonquest-server.pid

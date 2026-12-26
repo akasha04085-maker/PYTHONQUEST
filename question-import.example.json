@@ -1,0 +1,28 @@
+{
+  "questions": [
+    {
+      "title": "Count Values Above a Threshold",
+      "level": 1,
+      "topic": "Array",
+      "topics": ["Array", "Counting"],
+      "difficulty": "Easy",
+      "points": 10,
+      "description": "Read a line of integers and a threshold on the next line. Print how many integers are strictly greater than the threshold.",
+      "explanation": "This problem practices a single pass over a list and a comparison for each value. Keep a count and increase it when a value is greater than the threshold.",
+      "hints": [
+        "What should the counter start at before reading the values?",
+        "Convert the first input line into a list of integers, then inspect each value.",
+        "Use a strict greater-than comparison; values equal to the threshold do not count."
+      ],
+      "starter": "values = list(map(int, input().split()))\nthreshold = int(input())\n",
+      "examples": [
+        {"input": "1 5 3 8\n4", "output": "2"}
+      ],
+      "tests": [
+        {"input": "-2 0 2\n0", "output": "1"},
+        {"input": "\n3", "output": "0"}
+      ],
+      "published": true
+    }
+  ]
+}
