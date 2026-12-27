@@ -4,14 +4,14 @@ PythonQuest is a full-stack study app for a small friend group. It runs locally 
 
 ## Included
 
-- Registration requires email-link verification, then admin approval. Approval sends a second email.
+- Registration collects a unique user ID, display name, college, department, study year, email, and password. It requires email-link verification, then admin approval. Approval sends a second email.
 - First launch shows a one-time form to create the first admin. Admin navigation, approval controls, question tools, and account management are hidden from members; admin APIs enforce the role on the server.
-- Password recovery uses one-time links sent to the registered email. Admins can update usernames and display names, send a reset link, and deactivate or recover member accounts. Account IDs stay stable so challenge history is preserved.
+- Password recovery uses one-time links sent to the registered email. Admins can update usernames and display names, search accounts by ID, username, email, college, or department, send reset links, and deactivate or recover member accounts. Account IDs stay stable so challenge history is preserved.
 - Admins can author, publish, and bulk-import JSON challenges. Hidden tests stay on the server.
-- The bank currently contains 30 original challenges. It supports up to the requested 4,152-question target, but does not fabricate or copy LeetCode's question text. Use original or properly licensed question content when importing.
+- The bank currently contains 30 original challenges. It supports up to the requested 4,152-question target, but does not fabricate or copy LeetCode's question text. Use original or properly licensed question content when importing. The linked LeetCode-Solutions project contains solution code; it is not a set of reusable question statements, so PythonQuest does not import LeetCode prompts.
 - The topic catalog mirrors the labels and reference counts in the supplied screenshot. Those tag counts overlap; PythonQuest's actual local count is displayed separately.
 - Current challenges have three step-by-step hints. Admin-created questions require 3–5. Each revealed hint costs 2 points.
-- Accepted submissions add points once, update streaks, and refresh the shared leaderboard. The next level unlocks after all questions in the previous level are completed.
+- The practice workspace presents one unlocked challenge at a time; after an accepted submission, the next incomplete challenge becomes available. Accepted submissions add points once and update streaks and the shared leaderboard. Levels still unlock in order.
 - Run executes in the browser through Pyodide. Submit uses a resource-limited Docker container.
 - Optional Gemini tutor runs through the server API key.
 

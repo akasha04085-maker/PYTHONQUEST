@@ -167,6 +167,9 @@ def init_db():
         if "email_verified" not in user_columns: con.execute("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1")
         if "email_verify_hash" not in user_columns: con.execute("ALTER TABLE users ADD COLUMN email_verify_hash TEXT")
         if "email_verify_expires_at" not in user_columns: con.execute("ALTER TABLE users ADD COLUMN email_verify_expires_at TEXT")
+        if "college_name" not in user_columns: con.execute("ALTER TABLE users ADD COLUMN college_name TEXT NOT NULL DEFAULT ''")
+        if "department" not in user_columns: con.execute("ALTER TABLE users ADD COLUMN department TEXT NOT NULL DEFAULT ''")
+        if "study_year" not in user_columns: con.execute("ALTER TABLE users ADD COLUMN study_year TEXT NOT NULL DEFAULT ''")
         hint_columns={r[1] for r in con.execute("PRAGMA table_info(hint_unlocks)")}
         if "unlocked_count" not in hint_columns: con.execute("ALTER TABLE hint_unlocks ADD COLUMN unlocked_count INTEGER NOT NULL DEFAULT 1")
         for q in QUESTIONS:
@@ -258,9 +261,14 @@ class RegisterIn(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     display_name: str = Field(min_length=1, max_length=50)
     password: str = Field(min_length=10, max_length=200)
+    college_name: str = Field(min_length=2, max_length=120)
+    department: str = Field(min_length=2, max_length=100)
+    study_year: str = Field(min_length=1, max_length=30)
 
 class SetupAdminIn(RegisterIn):
-    pass
+    college_name: str = ""
+    department: str = ""
+    study_year: str = ""
 
 class TestCaseIn(BaseModel):
     input: str = Field(max_length=4000)
@@ -336,15 +344,26 @@ def register(data: RegisterIn,request: Request):
     email=data.email.strip().lower(); username=data.username.strip()
     if "@" not in email or email.startswith("@") or email.endswith("@"): raise HTTPException(422, "Enter a valid email address")
     if not mail_ready(): raise HTTPException(503,"Email verification is not configured. Ask the admin to set SMTP settings in the server .env file.")
+    with db() as con:
+        if con.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE",(username,)).fetchone(): raise HTTPException(409,"That user ID is already taken. Choose another unique ID.")
     verify_token=secrets.token_urlsafe(32); verify_hash=hashlib.sha256(verify_token.encode()).hexdigest(); expiry=(now()+timedelta(hours=24)).isoformat()
     try:
         with transaction() as con:
-            con.execute("INSERT INTO users(username,email,password_hash,status,role,display_name,created_at,email_verified,email_verify_hash,email_verify_expires_at) VALUES(?,?,?,'pending','member',?,?,0,?,?)",(username,email,hash_password(data.password),data.display_name.strip(),now().isoformat(),verify_hash,expiry))
-    except sqlite3.IntegrityError: raise HTTPException(409, "Email or username is already registered")
+            con.execute("INSERT INTO users(username,email,password_hash,status,role,display_name,created_at,email_verified,email_verify_hash,email_verify_expires_at,college_name,department,study_year) VALUES(?,?,?,'pending','member',?,?,0,?,?,?,?,?)",(username,email,hash_password(data.password),data.display_name.strip(),now().isoformat(),verify_hash,expiry,data.college_name.strip(),data.department.strip(),data.study_year.strip()))
+    except sqlite3.IntegrityError as exc:
+        with db() as con: name_taken=bool(con.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE",(username,)).fetchone())
+        raise HTTPException(409,"That user ID is already taken. Choose another unique ID." if name_taken else "That email is already registered.") from exc
     link=email_verification_link(request,verify_token)
     try: send_mail(email,"Verify your PythonQuest account",f"Welcome to PythonQuest. Verify your email address using this link within 24 hours:\n\n{link}\n\nAfter verification, an admin must approve your account before sign-in.")
     except Exception as exc: raise HTTPException(502,"Registration was saved, but the verification email could not be sent. Use Resend verification after the admin checks the mail settings.") from exc
     return {"status":"pending","message":"Check your email and click the verification link. An admin will approve access after email verification."}
+
+@app.get("/api/username-available")
+def username_available(username: str):
+    username=username.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,24}",username): return {"available":False,"message":"Use 3–24 letters, numbers, or underscores."}
+    with db() as con: exists=bool(con.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE",(username,)).fetchone())
+    return {"available":not exists,"message":"User ID is available." if not exists else "That user ID is already taken. Try another."}
 
 @app.post("/api/resend-verification")
 def resend_verification(data: ResendVerificationIn,request: Request):
@@ -591,9 +610,10 @@ def admin_pending(_: sqlite3.Row=Depends(admin_user)):
     return {"users":[dict(r) for r in rows]}
 
 @app.get("/api/admin/accounts")
-def admin_accounts(_: sqlite3.Row=Depends(admin_user)):
+def admin_accounts(q: str = "", _: sqlite3.Row=Depends(admin_user)):
     with db() as con:
-        rows=con.execute("SELECT id,username,email,display_name,role,status,email_verified,created_at FROM users ORDER BY id").fetchall()
+        needle=f"%{q.strip()}%"
+        rows=con.execute("SELECT id,username,email,display_name,role,status,email_verified,college_name,department,study_year,created_at FROM users WHERE ?='' OR username LIKE ? OR email LIKE ? OR CAST(id AS TEXT)=? OR college_name LIKE ? OR department LIKE ? ORDER BY id",(q.strip(),needle,needle,q.strip(),needle,needle)).fetchall()
     return {"accounts":[dict(r) for r in rows]}
 
 @app.patch("/api/admin/accounts/{user_id}")
