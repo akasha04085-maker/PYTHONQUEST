@@ -38,7 +38,7 @@ docker pull python:3.12-alpine
 Configure these `.env` fields:
 
 ```dotenv
-APP_PUBLIC_URL=http://127.0.0.1:8000
+APP_PUBLIC_URL=http://127.0.0.1:8001
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USE_SSL=0
@@ -56,7 +56,7 @@ New members receive a 24-hour verification link. After they click it, the admin 
 For a quick development stream, start PythonQuest locally, then use a second PowerShell window:
 
 ```powershell
-cloudflared tunnel --url http://127.0.0.1:8000
+cloudflared tunnel --url http://127.0.0.1:8001
 ```
 
 Cloudflare prints a temporary `https://….trycloudflare.com` URL. Anyone who has the URL can reach the app unless you add an email restriction. Quick Tunnels are for development; the URL changes when the tunnel stops. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)

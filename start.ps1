@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+$port = if ($env:PYTHONQUEST_PORT) { [int]$env:PYTHONQUEST_PORT } else { 8001 }
+$url = "http://127.0.0.1:$port"
 if (-not (Test-Path -LiteralPath $python)) {
     Write-Host 'Creating the PythonQuest environment and installing its dependencies...'
     python -m venv .venv
@@ -9,20 +11,19 @@ if (-not (Test-Path -LiteralPath $python)) {
     & $python -m pip install -r requirements.txt
 }
 
-Write-Host 'Starting PythonQuest at http://127.0.0.1:8000'
-$url = 'http://127.0.0.1:8000'
+Write-Host "Starting PythonQuest at $url"
 $stdout = Join-Path $PSScriptRoot 'pythonquest-server.out.log'
 $stderr = Join-Path $PSScriptRoot 'pythonquest-server.err.log'
-$pidFile = Join-Path $PSScriptRoot 'pythonquest-server.pid'
+$pidFile = Join-Path $PSScriptRoot "pythonquest-server-$port.pid"
 
 $health = $null
 try { $health = Invoke-RestMethod -Uri "$url/api/health" -TimeoutSec 2 } catch { }
 if ($health -and $health.service -ne 'pythonquest') {
-    throw 'Port 8000 is already being used by another service.'
+    throw "Port $port is already being used by another service. Set PYTHONQUEST_PORT to choose another port."
 }
 
 if (-not $health) {
-    $server = Start-Process -WindowStyle Hidden -FilePath $python -ArgumentList @('-m','uvicorn','app:app','--host','127.0.0.1','--port','8000') -WorkingDirectory $PSScriptRoot -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+    $server = Start-Process -WindowStyle Hidden -FilePath $python -ArgumentList @('-m','uvicorn','app:app','--host','127.0.0.1','--port',"$port") -WorkingDirectory $PSScriptRoot -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
     Set-Content -LiteralPath $pidFile -Value $server.Id
     $ready = $false
     for ($attempt = 0; $attempt -lt 25; $attempt++) {
@@ -34,7 +35,7 @@ if (-not $health) {
         if ($probe) {
             if ($probe.service -ne 'pythonquest') {
                 Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
-                throw 'Port 8000 is already being used by another service.'
+                throw "Port $port is already being used by another service. Set PYTHONQUEST_PORT to choose another port."
             }
             $ready = $true
             break
