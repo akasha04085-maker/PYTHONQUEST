@@ -5,3 +5,4 @@ pythonquest.db
 .env
 pythonquest-server.*.log
 pythonquest-server.pid
+pythonquest-server-*.pid
